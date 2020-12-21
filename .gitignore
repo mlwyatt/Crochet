@@ -9,12 +9,20 @@
 /test/tmp/
 /test/version_tmp/
 /tmp/
+/log/*.log
+/tmp
+.idea/*
+.DS_Store
+Gemfile.lock
+db/schema.rb
+.byebug_history
+webrat.log
+.sass-cache/*
 
 # Used by dotenv library to load environment variables.
 # .env
 
 # Ignore Byebug command history file.
-.byebug_history
 
 ## Specific to RubyMotion:
 .dat*
