@@ -41,8 +41,7 @@ var newPattern = `6sc
 *3sc,dec*6
 *2sc,dec*6
 *sc,dec*6
-*dec*6
-6sc`;
+*dec*6`;
 
 var otherBall = `6sc
 *inc*6
@@ -63,8 +62,20 @@ sc,dec,*2sc,dec*5,sc
 *sc,dec*6
 *dec*6`;
 
+var bulge = `6sc
+*inc*6
+*sc,inc*6
+*2sc,inc*6
+*3sc,inc*6
+*inc*6,24sc
+36sc
+*dec*6,24sc
+*3sc,dec*6
+*2sc,dec*6
+*sc,dec*6`;
+
 let sideLength = 25;
-let idCounter = 0;
+let tolerance = 2;
 let $text;
 
 $(document).ready(function() {
@@ -155,7 +166,6 @@ function setup() {
 }
 
 function draw() {
-  // translate(-height/2,-width/2,0);
   background(220);
   orbitControl();
   try {
@@ -175,10 +185,15 @@ var mesh;
 function createMesh(pattern) {
   mesh = undefined;
   var rows = [];
-  idCounter = 0;
+  Row.idCounter = 0;
+  Stitch.idCounter = 0;
   pattern.split('\n').forEach(function(rowCommands,rowCount) {
     var commands = patternToArray(rowCommands);
     var stitches = [];
+    let workingChild;
+    if (rows[rowCount-1]) {
+      workingChild = rows[rowCount-1].stitches[0];
+    }
     commands.forEach(function(command,commandCount) {
       var stitch = new Stitch(command,10*rowCount);
       stitch.previous = stitches[stitches.length-1];
@@ -188,106 +203,33 @@ function createMesh(pattern) {
       }
       if (rows[rowCount-1]) {
         let incStitch;
-        if (commandCount == 0) {
-          switch (command) {
-            case 'sc':
-              stitch.child = rows[rowCount-1].stitches[0];
-              if (stitch.child) {
-                stitch.child.parent = stitch;
-              }
-              break;
-            case 'inc':
-              stitch.rightChild = rows[rowCount-1].stitches[0];
-              if (stitch.rightChild) {
-                stitch.rightChild.leftParent = stitch;
-                incStitch = new Stitch(command,10*rowCount,true);
-                stitches.push(incStitch);
-                incStitch.previous = stitch;
-                stitch.next = incStitch;
-                incStitch.leftChild = stitch.rightChild;
-                incStitch.leftChild.rightParent = incStitch;
-              }
-              break;
-            case 'dec':
-              stitch.leftChild = rows[rowCount-1].stitches[0];
-              if (stitch.leftChild) {
-                stitch.leftChild.rightParent = stitch;
-                stitch.rightChild = stitch.leftChild.next;
-                stitch.rightChild.leftParent = stitch;
-              }
-              break;
-            default:
-              break;
-          }
+
+        switch (command) {
+          case 'sc':
+            stitch.child = workingChild;
+            workingChild.parent = stitch;
+            break;
+          case 'dec':
+            stitch.leftChild = workingChild;
+            workingChild.rightParent = stitch;
+            workingChild = workingChild.next;
+            stitch.rightChild = workingChild;
+            workingChild.leftParent = stitch;
+            break;
+          case 'inc':
+            stitch.rightChild = workingChild;
+            workingChild.leftParent = stitch;
+            incStitch = new Stitch(command,10*rowCount);
+            stitches.push(incStitch);
+            incStitch.previous = stitch;
+            stitch.next = incStitch;
+            incStitch.leftChild = workingChild;
+            workingChild.rightParent = incStitch;
+            break;
+          default:
+            break;
         }
-        else {
-          switch (command) {
-            case 'sc':
-              switch (stitch.previous.pattern) {
-                case 'sc':
-                  stitch.child = stitch.previous.child.next;
-                  break;
-                case 'dec':
-                  stitch.child = stitch.previous.rightChild.next;
-                  break;
-                case 'inc':
-                  stitch.child = stitch.previous.leftChild.next;
-                  break;
-                default:
-                  break;
-              }
-              if (stitch.child) {
-                stitch.child.parent = stitch;
-              }
-              break;
-            case 'dec':
-              switch (stitch.previous.pattern) {
-                case 'sc':
-                  stitch.leftChild = stitch.previous.child.next;
-                  break;
-                case 'dec':
-                  stitch.leftChild = stitch.previous.rightChild.next;
-                  break;
-                case 'inc':
-                  stitch.leftChild = stitch.previous.leftChild.next;
-                  break;
-                default:
-                  break;
-              }
-              if (stitch.leftChild) {
-                stitch.rightChild = stitch.leftChild.next;
-                stitch.leftChild.rightParent = stitch;
-                stitch.rightChild.leftParent = stitch;
-              }
-              break;
-            case 'inc':
-              switch (stitch.previous.pattern) {
-                case 'sc':
-                  stitch.rightChild = stitch.previous.child.next;
-                  break;
-                case 'dec':
-                  stitch.rightChild = stitch.previous.rightChild.next;
-                  break;
-                case 'inc':
-                  stitch.rightChild = stitch.previous.leftChild.next;
-                  break;
-                default:
-                  break;
-              }
-              if (stitch.rightChild) {
-                stitch.rightChild.leftParent = stitch;
-                incStitch = new Stitch(command,10*rowCount,true);
-                stitches.push(incStitch);
-                incStitch.previous = stitch;
-                stitch.next = incStitch;
-                incStitch.leftChild = stitch.rightChild;
-                incStitch.leftChild.rightParent = incStitch;
-              }
-              break;
-            default:
-              break;
-          }
-        }
+        workingChild = workingChild.next;
       }
     });
     stitches[0].previous = stitches[stitches.length-1];
@@ -297,8 +239,6 @@ function createMesh(pattern) {
     row.previous = rows[rowCount-1];
     if (row.previous) {
       row.previous.next = row;
-      let difference = Math.abs(row.actualStitchCount - row.previous.actualStitchCount);
-      // row.position = row.previous.position+map(difference,0,6,sideLength,5,true);
       row.position = sideLength*rowCount;
       row.stitches.forEach(s=>s.position.z=row.position);
     }

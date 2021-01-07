@@ -1,4 +1,5 @@
 class Row {
+  static idCounter = 0;
   /**
    *
    * @param {Array<Stitch>} stitches
@@ -7,23 +8,19 @@ class Row {
    */
   constructor(stitches,pattern) {
     let self = this;
+    self.id = Row.idCounter++;
     self.pattern = pattern;
     self.stitches = stitches;
     self.stitches.forEach(s=>s.row=self);
     self.position = 0;
     self.next = undefined;
     self.previous = undefined;
-    self.calculatePositions();
+    self.mesh = undefined;
+    this.calculatePositionsSame();
   }
 
   show() {
-    // translate(0,0,this.position);
     this.stitches.forEach(s => s.show());
-    // translate(0,0,-this.position);
-  }
-
-  get normalStitchCount() {
-    return this.actualStitchCount - (this.stitches.filter(s=>s.pattern == 'inc').length/2);// + this.stitches.filter(s=>s.pattern=='dec').length;
   }
 
   get actualStitchCount() {
@@ -32,34 +29,37 @@ class Row {
 
   calculatePositions() {
     let row = this;
-    let allSame = row.stitches.every(s => s.pattern == s.previous.pattern);
-    if (allSame) {
-      this.calculatePositionsSame();
+    row.calculateSecondPass();
+    if (row.id === 0) {
+      row.position = 0;
+      row.stitches.forEach(s=>s.position.z=0);
     }
-    else {
-      this.calculatePositionsDiff();
-    }
-    let totalDist = 0;
-    let count = 0;
-    row.stitches.forEach(s => {
-      s.parents.forEach(p => {
-        if (typeof p !== 'undefined') {
-          totalDist += s.distanceFrom(p);
-          count++;
+  }
+
+  calculateSecondPass() {
+    // loop over stitches and nudge them toward/away from neighbors
+    this.stitches.forEach(s => {
+      let pushes = [];
+      s.neighbors.forEach(neigh => {
+        if (typeof neigh !== 'undefined') {
+          let nDist = s.distanceFrom(neigh);
+          let move = createVector(0,0,0);
+          if (nDist < sideLength-tolerance) {
+            // update move s away from n
+            move = p5.Vector.sub(s.position,neigh.position).normalize();
+            pushes.push(move);
+          }
+          if (nDist > sideLength+tolerance) {
+            // update move s toward n
+            move = p5.Vector.sub(neigh.position,s.position).normalize();
+            pushes.push(move);
+          }
         }
       });
+      pushes.forEach(pV => {
+        s.position.add(pV);
+      });
     });
-    let avgDist = totalDist/count;
-    if (avgDist < sideLength-3) {
-      row.position--;
-    }
-    if (avgDist > sideLength+3) {
-      row.position++;
-    }
-    if (typeof row.next !== 'undefined' && row.position >= row.next.position) {
-      row.position = row.next.position-1; // don't go past parent height
-    }
-    row.stitches.forEach(s=>s.position.z=row.position);
   }
 
   calculatePositionsSame() {
@@ -68,67 +68,8 @@ class Row {
     let radius = sideLength / (2 * Math.sin(Math.PI/numSides));
     this.stitches.forEach(function(stitch,index) {
       let thetaP = index * theta;
-      if (typeof stitch.radius === 'undefined') {
-        stitch.radius = radius;
-        stitch.theta = thetaP;
-        stitch.calculatePosition();
-      }
-      else {
-        // stitch.updateDist();
-      }
+        stitch.position = createVector(radius*Math.cos(thetaP),radius*Math.sin(thetaP),stitch.row.position);
     });
   }
 
-  calculatePositionsDiff() {
-    let normalSides = this.normalStitchCount;
-    let theta = 2*Math.PI/normalSides;
-    let radius = sideLength / (2 * Math.sin(Math.PI/normalSides));
-    let index = 0;
-    this.stitches.forEach(function(stitch) {
-      let thetaP = index * theta;
-      if (stitch.pattern == 'sc' && typeof stitch.radius === 'undefined') {
-        stitch.radius = radius;
-        stitch.theta = thetaP;
-        stitch.calculatePosition();
-        index++;
-      }
-      if (stitch.pattern == 'inc') {
-        if (stitch.secondIncrease) {
-          // do nothing because renders on last iteration
-        }
-        else {
-          let nextStitch = stitch.next;
-          if (typeof stitch.radius === 'undefined') {
-            let thetaP1 = thetaP - theta/3;
-            let thetaP2 = thetaP + theta/3;
-            let thetaP90 = theta - theta/3;
-            let radiusP = radius*Math.cos(thetaP90) + Math.sqrt(Math.abs(sideLength**2-(radius**2)*(Math.sin(thetaP90)**2)));
-
-            stitch.radius = radiusP;
-            stitch.theta = thetaP1;
-            stitch.calculatePosition();
-            nextStitch.radius = radiusP;
-            nextStitch.theta = thetaP2;
-            nextStitch.calculatePosition();
-          }
-          else {
-            stitch.updateDist();
-            nextStitch.updateDist(true);
-          }
-          index++;
-        }
-      }
-      if (stitch.pattern == 'dec') {
-        if (typeof stitch.radius === 'undefined') {
-          stitch.radius = sideLength / (2*Math.sin(2*Math.PI/normalSides));
-          stitch.theta = (2*index+1)*theta/2;
-          stitch.calculatePosition();
-        }
-        else {
-          stitch.updateDist();
-        }
-        index++;
-      }
-    });
-  }
 }

@@ -5,9 +5,14 @@ class Mesh {
    * @constructor
    */
   constructor(pattern,rows) {
-    this.pattern = pattern;
-    this.rows = rows;
-    this.stitches = rows.flatMap(r=>r.stitches);
+    let self = this;
+    self.pattern = pattern;
+    self.rows = rows;
+    self.stitches = rows.flatMap(r=>r.stitches);
+    self.rows.forEach(r => {
+      r.mesh = self;
+      r.calculatePositions();
+    });
   }
 
   show() {

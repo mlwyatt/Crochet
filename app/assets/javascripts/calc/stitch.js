@@ -1,9 +1,8 @@
 class Stitch {
-  constructor(pattern,rowCount,secondIncrease=false) {
+  static idCounter = 0;
+  constructor(pattern,rowCount) {
     this.pattern = pattern;
-    this.id = idCounter++;
-    this.radius = undefined;
-    this.theta = undefined;
+    this.id = Stitch.idCounter++;
     this.child = undefined;
     this.leftChild = undefined;
     this.rightChild = undefined;
@@ -14,7 +13,6 @@ class Stitch {
     this.previous = undefined;
     this.rowCount = rowCount;
     this.position = createVector(0,0,0);
-    this.secondIncrease = secondIncrease;
     this.row = undefined;
   }
 
@@ -68,13 +66,13 @@ class Stitch {
     if (self.pattern == 'dec') {
       inc = -1;
     }
+    let prevDist = self.prevDist;
     if (!nextOnly) {
-      let prevDist = self.prevDist;
-      if (prevDist < sideLength-3) {
+      if (prevDist < sideLength-tolerance) {
         self.radius+=inc;
         self.theta += 2*Math.PI/500;
       }
-      else if (prevDist > sideLength+3) {
+      else if (prevDist > sideLength+tolerance) {
         self.radius-=inc;
         self.theta -= 2*Math.PI/500;
       }
@@ -82,24 +80,22 @@ class Stitch {
     }
 
     let nextDist = self.nextDist;
-    if (nextDist < sideLength-3) {
+    if (nextDist < sideLength-tolerance) {
       self.radius+=inc;
       self.theta -= 2*Math.PI/500;
     }
-    else if (nextDist > sideLength+3) {
+    else if (nextDist > sideLength+tolerance) {
       self.radius-=inc;
       self.theta += 2*Math.PI/500;
     }
     self.calculatePosition();
   }
 
-  updateAllDist() {
-    let self = this;
-
-  }
-
   show() {
     let self = this;
+    if (self.row.id == 0) {
+      self.position.z = self.row.position;
+    }
     stroke(255*(this.pattern=='inc'),255*(this.pattern=='dec'),255*(this.pattern=='sc'));
     strokeWeight(10);
     point(self.position);
@@ -113,8 +109,4 @@ class Stitch {
     });
   }
 
-  calculatePosition() {
-    let self = this;
-    self.position = createVector(self.radius*Math.cos(self.theta),self.radius*Math.sin(self.theta),self.row.position);
-  }
 }
