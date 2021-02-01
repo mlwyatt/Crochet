@@ -12,7 +12,7 @@ class Stitch {
     this.next = undefined;
     this.previous = undefined;
     this.rowCount = rowCount;
-    this.position = createVector(0,0,0);
+    this.position = theSketch.createVector(0,0,0);
     this.row = undefined;
   }
 
@@ -32,14 +32,14 @@ class Stitch {
     let prevStitch = this.previous;
     let prevPos = prevStitch.position;
 
-    return dist(this.position.x, this.position.y, prevPos.x, prevPos.y);
+    return theSketch.dist(this.position.x, this.position.y, prevPos.x, prevPos.y);
   }
 
   get nextDist() {
     let nextStitch = this.next;
     let nextPos = nextStitch.position;
 
-    return dist(this.position.x, this.position.y, nextPos.x, nextPos.y);
+    return theSketch.dist(this.position.x, this.position.y, nextPos.x, nextPos.y);
   }
 
   get avgDist() {
@@ -51,44 +51,13 @@ class Stitch {
     let self = this;
     return self.neighbors.map(s => {
       if (typeof s !== 'undefined') {
-        return dist(self.position.x,self.position.y,self.position.z,s.position.x,s.position.y,s.position.z)
+        return theSketch.dist(self.position.x,self.position.y,self.position.z,s.position.x,s.position.y,s.position.z)
       }
     });
   }
 
   distanceFrom(other) {
-    return dist(this.position.x,this.position.y,this.position.z,other.position.x,other.position.y,other.position.z)
-  }
-
-  updateDist(nextOnly=false) {
-    let self = this;
-    let inc = 1;
-    if (self.pattern == 'dec') {
-      inc = -1;
-    }
-    let prevDist = self.prevDist;
-    if (!nextOnly) {
-      if (prevDist < sideLength-tolerance) {
-        self.radius+=inc;
-        self.theta += 2*Math.PI/500;
-      }
-      else if (prevDist > sideLength+tolerance) {
-        self.radius-=inc;
-        self.theta -= 2*Math.PI/500;
-      }
-      self.calculatePosition();
-    }
-
-    let nextDist = self.nextDist;
-    if (nextDist < sideLength-tolerance) {
-      self.radius+=inc;
-      self.theta -= 2*Math.PI/500;
-    }
-    else if (nextDist > sideLength+tolerance) {
-      self.radius-=inc;
-      self.theta += 2*Math.PI/500;
-    }
-    self.calculatePosition();
+    return theSketch.dist(this.position.x,this.position.y,this.position.z,other.position.x,other.position.y,other.position.z)
   }
 
   show() {
@@ -96,15 +65,15 @@ class Stitch {
     if (self.row.id == 0) {
       self.position.z = self.row.position;
     }
-    stroke(255*(this.pattern=='inc'),255*(this.pattern=='dec'),255*(this.pattern=='sc'));
-    strokeWeight(10);
-    point(self.position);
-    strokeWeight(1);
-    stroke(0,0,0);
+    // theSketch.stroke(255*(this.pattern=='inc'),255*(this.pattern=='dec'),255*(this.pattern=='sc'));
+    // theSketch.strokeWeight(10);
+    // theSketch.point(self.position);
+    // theSketch.strokeWeight(1);
+    // theSketch.stroke(0,0,0);
     // circle(self.position.x,self.position.y,sideLength);
     self.neighbors.forEach(neighbor => {
       if (neighbor) {
-        line(self.position.x,self.position.y,self.position.z,neighbor.position.x,neighbor.position.y,neighbor.position.z);
+        theSketch.line(self.position.x,self.position.y,self.position.z,neighbor.position.x,neighbor.position.y,neighbor.position.z);
       }
     });
   }

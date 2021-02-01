@@ -79,106 +79,41 @@ let tolerance = 2;
 let $text;
 
 $(document).ready(function() {
-  $text = $('#pattern');
+  $text = $('#crochet_pattern_pattern');
   
-  function addStitch(stitch) {
-    $text.val(function(i,val) {
-      var rows = val.split('\n'),
-      lastRow = rows[rows.length-1].split(',');
-      if (lastRow.length == 1 && lastRow[0] == '') {
-        lastRow = [];
-      }
-      lastRow.push(stitch);
-      rows[rows.length-1] = lastRow.join(',');
-      return rows.join('\n');
-    });
-  }
-  
-  $('#single').on('click',function() {
-    $text.val(function(i,val) {
-      var rows = val.split('\n'),
-      lastRow = rows[rows.length-1],
-      lastCommands = lastRow.split(','),
-      lastCommand = lastCommands[lastCommands.length-1],
-      comma = (lastRow == '' || val.charAt(val.length-1) == '*' ? '' : ',');
-      
-      
-      if (/(\d+)?sc/i.test(lastCommand)) { // what about *4sc?
-        var count = parseInt(lastCommand);
-        if (isNaN(count)) {
-          count = 1;
-        }
-        lastCommands[lastCommands.length-1]=(count+1)+'sc';
-        lastRow = lastCommands.join(',');
-        rows[rows.length-1] = lastRow;
-        return rows.join('\n');
-      }    
-      return val+comma+'sc';
-    });
-  });
-
-  $('#increase').on('click',function() {
-    addStitch('inc');
-  });
-
-  $('#decrease').on('click',function() {
-    addStitch('dec');
-  });
-
-  $('#new_round').on('click',function() {
-    $text.val(function(i,val) {
-      var rows = val.split('\n'),
-      lastRow = rows[rows.length-1];
-      if (lastRow) {
-        return val+'\n';
-      }
-      else {
-        return val;
-      }
-    });
-  });
-  
-  var $repeat = $('#repeat'),
-    repeat = $repeat[0];
-  $repeat.on('click',function() {
-    $text.val(function(i,val) {
-      if (val.charAt(val.length-1) == '*') {
-        return val;
-      }
-      repeat.repeating = !repeat.repeating;
-      return val+'*'+(repeat.repeating ? '' : '1');
-    });
-    updateText();
-  });
-  
-  function updateText() {
-    $repeat.text((repeat.repeating ? 'stop' : 'start') + ' repeat');
-  }
-
   $('#preview').on('click',function() {
     createMesh($text.val());
   });
-});
 
-function setup() {
-  createCanvas(400, 400,WEBGL);
-  frameRate(20);
-}
 
-function draw() {
-  background(220);
-  orbitControl();
-  try {
-    mesh.show();
-    mesh.rows.forEach(r=>r.calculatePositions());
-  }
-  catch(e) {
-    if (typeof mesh !== 'undefined') {
-      console.error(e);
+  function init() {
+    if (typeof p5 === 'undefined') {
+      setTimeout(init,300);
+      return;
     }
-    sphere(100);
+    theSketch = new p5(sketch,'sketch');
+    if ($text.val().length > 0) {
+      $('#preview').trigger('click');
+    }
   }
-}
+
+  init();
+});
+let theSketch;
+let sketch = function(p) {
+  p.setup = function() {
+    p.createCanvas(400, 400,p.WEBGL);
+    p.frameRate(20);
+  };
+  p.draw = function() {
+    p.background(220);
+    p.orbitControl();
+    if (typeof mesh !== 'undefined') {
+      mesh.show();
+      mesh.rows.forEach(r=>r.calculatePositions());
+    }
+  }
+};
 
 var mesh;
 

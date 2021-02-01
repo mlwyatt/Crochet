@@ -43,7 +43,7 @@ class Row {
       s.neighbors.forEach(neigh => {
         if (typeof neigh !== 'undefined') {
           let nDist = s.distanceFrom(neigh);
-          let move = createVector(0,0,0);
+          let move = theSketch.createVector(0,0,0);
           if (nDist < sideLength-tolerance) {
             // update move s away from n
             move = p5.Vector.sub(s.position,neigh.position).normalize();
@@ -68,7 +68,7 @@ class Row {
     let radius = sideLength / (2 * Math.sin(Math.PI/numSides));
     this.stitches.forEach(function(stitch,index) {
       let thetaP = index * theta;
-        stitch.position = createVector(radius*Math.cos(thetaP),radius*Math.sin(thetaP),stitch.row.position);
+        stitch.position = theSketch.createVector(radius*Math.cos(thetaP),radius*Math.sin(thetaP),stitch.row.position);
     });
   }
 
