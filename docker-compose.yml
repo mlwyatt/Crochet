@@ -1,0 +1,32 @@
+version: '3.9'
+services:
+  db:
+    image: mysql:5.7.11
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: Crochet_development
+      MYSQL_PASSWORD: password
+    ports:
+      - 3307:3306
+    volumes:
+      - mysql-data:/var/lib/mysql
+#    volumes:
+#      - /usr/local/mysql/:/var/lib/mysql
+      # having trouble getting docker's database to point to my local database
+      #   other than that this works (database is reset if `docker compose down` though)
+  app:
+    build: .
+    command: rails s -p 3000 -b '0.0.0.0'
+    volumes:
+      - .:/app
+    ports:
+      - 3001:3000
+    depends_on:
+      - db
+    environment:
+      DB_USER: root
+      DB_NAME: Crochet_development
+      DB_PASSWORD: password
+      DB_HOST: db
+volumes:
+  mysql-data:
