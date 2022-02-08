@@ -1,6 +1,7 @@
 class Stitch {
   static idCounter = 0;
-  constructor(pattern,rowCount) {
+  
+  constructor(pattern, rowCount) {
     this.pattern = pattern;
     this.id = Stitch.idCounter++;
     this.child = undefined;
@@ -25,7 +26,7 @@ class Stitch {
   }
 
   get children() {
-    return [this.child,this.leftChild,this.rightChild];
+    return [this.child, this.leftChild, this.rightChild];
   }
 
   get prevDist() {
