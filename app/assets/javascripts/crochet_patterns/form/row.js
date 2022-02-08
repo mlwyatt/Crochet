@@ -1,17 +1,18 @@
 class Row {
   static idCounter = 0;
+ 
   /**
    *
    * @param {Array<Stitch>} stitches
    * @param {String} pattern
    * @constructor
    */
-  constructor(stitches,pattern) {
+  constructor(stitches, pattern) {
     let self = this;
     self.id = Row.idCounter++;
     self.pattern = pattern;
     self.stitches = stitches;
-    self.stitches.forEach(s=>s.row=self);
+    self.stitches.forEach((s) => s.row = self);
     self.position = 0;
     self.next = undefined;
     self.previous = undefined;
