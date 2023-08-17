@@ -1,0 +1,10 @@
+.dockerignore
+.git
+
+log/
+public/downloads/
+
+!log/.keep
+!public/downloads/.keep
+
+config/credentials/*.key

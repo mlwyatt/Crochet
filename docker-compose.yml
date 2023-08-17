@@ -1,0 +1,64 @@
+# Development compose override
+# Command: docker compose up -d
+
+# prepend with x- for docker to ignore
+x-build: &build
+  # `build` and `image` to only build the image once
+  build: .
+  image: "crochet:${CROCHET_TAG:-0}"
+  volumes:
+    - .:/Crochet
+    - node_modules:/Crochet/node_modules
+x-interactive: &interactive
+  # allow interactive connection
+  tty: true
+  stdin_open: true
+x-shared: &shared
+  <<: [ *build, *interactive ]
+  environment:
+    PROJECT_NAME: ${PROJECT_NAME:-crochet}
+    STACK_NAME: ${STACK_NAME:-crochet-development}
+    RAILS_ENV: development
+    DB_HOST: db
+    DB_USER: root
+    DB_PASSWORD: password
+    REDIS_HOST: redis
+    CACHE_HOST: cache
+    DELIVER_EMAILS: ${CROCHET_DELIVER_EMAILS:-1}
+    EDITOR: ${CROCHET_EDITOR:-vim}
+    CROCHET_RAILS_PORT: ${CROCHET_RAILS_PORT:-3000}
+
+version: '3.9'
+services:
+  db:
+    image: mysql:5.7.11
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_PASSWORD: password
+    ports:
+      - ${CROCHET_DB_PORT:-3306}:3306
+    volumes:
+      - crochet-database:/var/lib/mysql
+  web:
+    <<: *shared
+    command: rails s -p 3000 -b 0.0.0.0
+    depends_on:
+      - db
+    ports:
+      - ${CROCHET_RAILS_PORT:-3000}:3000
+  webpack:
+    <<: *shared
+    command: /${APP_PATH:-Crochet}/bin/webpack -w --progress
+    environment:
+      NODE_ENV: development
+      WEBPACKER_DEV_SERVER_HOST: 0.0.0.0
+      # {webpacker gem}/webpacker/runner.rb was giving error on `yarn bin`
+      WEBPACKER_NODE_MODULES_BIN_PATH: /${APP_PATH:-Crochet}/node_modules/.bin
+    ports:
+      - ${CROCHET_WEBPACK_PORT:-3035}:3035
+    depends_on:
+      - web
+volumes:
+  node_modules:
+  crochet-database:
+    external: true
