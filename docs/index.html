@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crochet Visualizer - 3D Pattern Visualization</title>
+  <meta name="description" content="Transform crochet patterns into interactive 3D visualizations">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            crochet: {
+              bg: '#0f0f1a',
+              panel: '#1a1a2e',
+              border: '#2a2a4e',
+              accent: '#ff6b6b',
+              'accent-hover': '#ff8585',
+            }
+          },
+          fontFamily: {
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Three.js -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <!-- Custom styles -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1a2e;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3a3a5e;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4a4a6e;
+    }
+
+    /* Pattern editor */
+    .pattern-editor {
+      font-family: 'JetBrains Mono', monospace;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+
+    /* Range slider custom styles */
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type="range"]::-webkit-slider-track {
+      height: 4px;
+      background: #2a2a4e;
+      border-radius: 2px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #ff6b6b;
+      cursor: pointer;
+      margin-top: -6px;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #ff8585;
+    }
+
+    /* Checkbox custom styles */
+    input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid #3a3a5e;
+      border-radius: 4px;
+      background: #1a1a2e;
+      cursor: pointer;
+      position: relative;
+    }
+    input[type="checkbox"]:checked {
+      background: #ff6b6b;
+      border-color: #ff6b6b;
+    }
+    input[type="checkbox"]:checked::after {
+      content: '\2713';
+      position: absolute;
+      color: white;
+      font-size: 12px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Canvas loading overlay */
+    .canvas-loading {
+      background: rgba(15, 15, 26, 0.8);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="h-full bg-crochet-bg text-gray-100">
+  <div class="min-h-full flex flex-col">
+    <!-- Header -->
+    <header class="bg-crochet-panel border-b border-crochet-border">
+      <div class="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <a href="#" class="flex items-center gap-2 hover:opacity-80 transition-opacity">
+            <svg class="w-8 h-8 text-crochet-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 2 C7 7, 7 17, 12 22"/>
+              <path d="M12 2 C17 7, 17 17, 12 22"/>
+              <path d="M2 12 h20"/>
+            </svg>
+            <span class="font-semibold text-lg">Crochet Visualizer</span>
+          </a>
+        </div>
+
+        <nav class="flex items-center gap-4">
+          <a href="https://github.com/yourusername/crochet-visualizer" target="_blank" class="px-4 py-2 text-gray-300 hover:text-white transition-colors flex items-center gap-2">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+            </svg>
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="flex-1">
+      <div id="app" class="h-[calc(100vh-64px)] flex">
+        <!-- Left Panel: Pattern Editor -->
+        <div class="w-96 flex-shrink-0 bg-crochet-panel border-r border-crochet-border flex flex-col">
+
+          <!-- Pattern Editor Section -->
+          <div class="flex-1 flex flex-col min-h-0">
+            <div class="p-4 border-b border-crochet-border">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-semibold">Pattern</h2>
+              </div>
+
+              <!-- Pattern Name -->
+              <div class="mb-3">
+                <label class="block text-xs text-gray-400 mb-1">Pattern Name</label>
+                <input type="text" id="patternName" placeholder="My Awesome Pattern"
+                    class="w-full bg-crochet-bg border border-crochet-border rounded px-3 py-2 text-sm focus:outline-none focus:border-crochet-accent">
+              </div>
+
+              <!-- Format and Work Style -->
+              <div class="grid grid-cols-2 gap-3 mb-3">
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">Format</label>
+                  <select id="formatSelect"
+                      class="w-full bg-crochet-bg border border-crochet-border rounded px-3 py-2 text-sm focus:outline-none focus:border-crochet-accent">
+                    <option value="auto">Auto-detect</option>
+                    <option value="us">US Written</option>
+                    <option value="compact" selected>Compact</option>
+                    <option value="json">JSON</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-gray-400 mb-1">Work Style</label>
+                  <select id="workStyle"
+                      class="w-full bg-crochet-bg border border-crochet-border rounded px-3 py-2 text-sm focus:outline-none focus:border-crochet-accent">
+                    <option value="rounds" selected>In the Round</option>
+                    <option value="flat">Flat (Rows)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Example Patterns -->
+              <div class="flex flex-wrap gap-2">
+                <span class="text-xs text-gray-400">Examples:</span>
+                <button onclick="loadExample('sphere')" class="text-xs text-crochet-accent hover:text-crochet-accent-hover">Sphere</button>
+                <button onclick="loadExample('cylinder')" class="text-xs text-crochet-accent hover:text-crochet-accent-hover">Cylinder</button>
+                <button onclick="loadExample('cone')" class="text-xs text-crochet-accent hover:text-crochet-accent-hover">Cone</button>
+                <button onclick="loadExample('flat_circle')" class="text-xs text-crochet-accent hover:text-crochet-accent-hover">Circle</button>
+                <button onclick="loadExample('flat_square')" class="text-xs text-crochet-accent hover:text-crochet-accent-hover">Square</button>
+              </div>
+            </div>
+
+            <!-- Pattern Textarea -->
+            <div class="flex-1 p-4 flex flex-col min-h-0">
+              <textarea id="patternInput" placeholder="Enter your pattern here...
+
+Example (Compact):
+R1: MR, 6sc (6)
+R2: 6inc (12)
+R3: (sc, inc)x6 (18)
+..."
+                  class="pattern-editor flex-1 w-full bg-crochet-bg border border-crochet-border rounded-lg p-4 text-sm resize-none focus:outline-none focus:border-crochet-accent transition-colors"></textarea>
+
+              <!-- Error Display -->
+              <div id="errorDisplay" class="hidden mt-2"></div>
+
+              <!-- Row Count and Actions -->
+              <div class="mt-2 flex items-center justify-between text-sm">
+                <span id="rowCount" class="text-gray-400">0 rows</span>
+                <div class="flex items-center gap-3">
+                  <button onclick="clearPattern()" class="text-gray-500 hover:text-gray-300 transition-colors">Clear</button>
+                  <button onclick="exportPattern()" class="px-4 py-1.5 bg-crochet-accent text-white rounded text-sm hover:bg-crochet-accent-hover transition-colors cursor-pointer">Export JSON</button>
+                </div>
+              </div>
+
+              <!-- Stitch Counts -->
+              <div id="stitchCounts" class="mt-2 flex flex-wrap gap-1"></div>
+            </div>
+          </div>
+
+          <!-- Simulation Controls Section -->
+          <div class="border-t border-crochet-border p-4">
+            <h2 class="text-lg font-semibold mb-3">Visualization</h2>
+
+            <!-- Render Mode -->
+            <div class="mb-4">
+              <label class="block text-xs text-gray-400 mb-1">Render Mode</label>
+              <select id="renderMode"
+                  class="w-full bg-crochet-bg border border-crochet-border rounded px-3 py-2 text-sm focus:outline-none focus:border-crochet-accent">
+                <option value="wireframe" selected>Wireframe</option>
+                <option value="tubes">Tubes (Yarn)</option>
+                <option value="realistic">Realistic</option>
+              </select>
+            </div>
+
+            <!-- Yarn Thickness -->
+            <div class="mb-4">
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs text-gray-400">Yarn Thickness</label>
+                <span id="yarnThicknessValue" class="text-xs text-gray-300">0.15</span>
+              </div>
+              <input type="range" id="yarnThickness" min="0.05" max="0.4" step="0.01" value="0.15" class="w-full">
+            </div>
+
+            <!-- Tension -->
+            <div class="mb-4">
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs text-gray-400">Tension</label>
+                <span id="tensionValue" class="text-xs text-gray-300">1.00</span>
+              </div>
+              <input type="range" id="tension" min="0.5" max="1.5" step="0.05" value="1.0" class="w-full">
+            </div>
+
+            <!-- Node Size -->
+            <div class="mb-4">
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs text-gray-400">Node Size</label>
+                <span id="nodeSizeValue" class="text-xs text-gray-300">0.12</span>
+              </div>
+              <input type="range" id="nodeSize" min="0.05" max="0.3" step="0.01" value="0.12" class="w-full">
+            </div>
+
+            <!-- Yarn Color -->
+            <div class="mb-4">
+              <label class="block text-xs text-gray-400 mb-1">Yarn Color</label>
+              <input type="color" id="yarnColor" value="#ff6b6b"
+                  class="w-full h-8 bg-transparent border border-crochet-border rounded cursor-pointer">
+            </div>
+
+            <!-- Visibility Toggles -->
+            <div class="flex flex-wrap gap-4 mb-4">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="showNodes" checked>
+                <span class="text-sm text-gray-300">Nodes</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="showEdges" checked>
+                <span class="text-sm text-gray-300">Edges</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="showGrid" checked>
+                <span class="text-sm text-gray-300">Grid</span>
+              </label>
+            </div>
+
+            <!-- Reset Button -->
+            <div class="flex gap-2">
+              <button onclick="resetControls()"
+                  class="flex-1 px-3 py-2 bg-crochet-bg border border-crochet-border rounded text-sm hover:bg-crochet-border transition-colors">
+                Reset Controls
+              </button>
+              <button onclick="resetCamera()"
+                  class="flex-1 px-3 py-2 bg-crochet-bg border border-crochet-border rounded text-sm hover:bg-crochet-border transition-colors">
+                Reset Camera
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: 3D Canvas -->
+        <div class="flex-1 flex flex-col">
+          <!-- Canvas Container -->
+          <div class="flex-1 relative">
+            <div id="canvas" class="absolute inset-0"></div>
+
+            <!-- Loading Overlay -->
+            <div id="loading" class="hidden absolute inset-0 canvas-loading flex items-center justify-center">
+              <div class="flex items-center gap-3 text-gray-300">
+                <svg class="animate-spin h-6 w-6" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Simulating...</span>
+              </div>
+            </div>
+
+            <!-- Canvas Controls Overlay -->
+            <div class="absolute top-4 right-4 flex gap-2">
+              <button onclick="resetCamera()"
+                  class="p-2 bg-crochet-panel/80 backdrop-blur border border-crochet-border rounded hover:bg-crochet-panel transition-colors"
+                  title="Reset Camera">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Stats Panel -->
+          <div class="bg-crochet-panel border-t border-crochet-border p-4">
+            <div id="stats" class="text-sm text-gray-400">
+              <div>Enter a pattern to see the 3D visualization</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Engine code (bundled from TypeScript sources) -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Make THREE available to the engine code
+    window.THREE = THREE;
+    window.OrbitControls = OrbitControls;
+  </script>
+
+  <script type="module">
+    // ============================================================
+    // BUNDLED ENGINE CODE
+    // Generated from app/javascript/engine/*.ts
+    // ============================================================
+
+    // app/javascript/engine/types.ts
+    var DEFAULT_STITCH_DIMENSIONS = {
+      ch: { width: 0.8, height: 0.4, depth: 0.3 },
+      sl_st: { width: 0.6, height: 0.2, depth: 0.3 },
+      sc: { width: 1, height: 0.8, depth: 0.5 },
+      hdc: { width: 1, height: 1.2, depth: 0.5 },
+      dc: { width: 1, height: 1.8, depth: 0.5 },
+      tr: { width: 1, height: 2.4, depth: 0.5 },
+      dtr: { width: 1, height: 3, depth: 0.5 }
+    };
+    var DEFAULT_SIMULATION_PARAMS = {
+      stitchDimensions: DEFAULT_STITCH_DIMENSIONS,
+      yarnThickness: 0.15,
+      tension: 1,
+      showNodes: true,
+      showEdges: true,
+      renderMode: "wireframe"
+    };
+    
+    // app/javascript/engine/parser.ts
+    var STITCH_PATTERNS = {
+      "ch": "ch",
+      "chain": "ch",
+      "sl st": "sl_st",
+      "sl_st": "sl_st",
+      "slst": "sl_st",
+      "slip stitch": "sl_st",
+      "sc": "sc",
+      "single crochet": "sc",
+      "hdc": "hdc",
+      "half double crochet": "hdc",
+      "dc": "dc",
+      "double crochet": "dc",
+      "tr": "tr",
+      "tc": "tr",
+      "treble": "tr",
+      "triple crochet": "tr",
+      "dtr": "dtr",
+      "double treble": "dtr"
+    };
+    var Lexer = class {
+      constructor(input) {
+        this.pos = 0;
+        this.line = 1;
+        this.column = 1;
+        this.input = input.toLowerCase();
+      }
+      tokenize() {
+        const tokens = [];
+        while (this.pos < this.input.length) {
+          const token = this.nextToken();
+          if (token) {
+            if (token.type !== "WHITESPACE") {
+              tokens.push(token);
+            }
+          }
+        }
+        tokens.push({ type: "EOF", value: "", line: this.line, column: this.column });
+        return tokens;
+      }
+      nextToken() {
+        if (this.pos >= this.input.length)
+          return null;
+        const startLine = this.line;
+        const startColumn = this.column;
+        if (this.match("\n")) {
+          this.line++;
+          this.column = 1;
+          return { type: "NEWLINE", value: "\n", line: startLine, column: startColumn };
+        }
+        const ws = this.matchRegex(/^[ \t]+/);
+        if (ws) {
+          return { type: "WHITESPACE", value: ws, line: startLine, column: startColumn };
+        }
+        if (this.peek() === "#" || this.matchString("//")) {
+          while (this.pos < this.input.length && this.peek() !== "\n") {
+            this.advance();
+          }
+          return this.nextToken();
+        }
+        if (this.matchString("rnd") || this.matchString("round")) {
+          return { type: "ROUND_MARKER", value: "rnd", line: startLine, column: startColumn };
+        }
+        if (this.matchString("row")) {
+          return { type: "ROW_MARKER", value: "row", line: startLine, column: startColumn };
+        }
+        if (this.match("r") && this.peekDigit()) {
+          return { type: "ROUND_MARKER", value: "r", line: startLine, column: startColumn };
+        }
+        if (this.matchString("magic ring") || this.matchString("magic_ring") || this.matchString("mr")) {
+          return { type: "MAGIC_RING", value: "magic_ring", line: startLine, column: startColumn };
+        }
+        if (this.matchString("into ring") || this.matchString("into_ring")) {
+          return { type: "INTO_RING", value: "into_ring", line: startLine, column: startColumn };
+        }
+        if (this.matchString("fasten off") || this.matchString("fo")) {
+          return { type: "FASTEN_OFF", value: "fasten_off", line: startLine, column: startColumn };
+        }
+        if (this.matchString("turn")) {
+          return { type: "TURN", value: "turn", line: startLine, column: startColumn };
+        }
+        if (this.matchString("join")) {
+          return { type: "JOIN", value: "join", line: startLine, column: startColumn };
+        }
+        if (this.matchString("skip") || this.matchString("sk")) {
+          return { type: "SKIP", value: "skip", line: startLine, column: startColumn };
+        }
+        if (this.matchString("around") || this.matchString("repeat around")) {
+          return { type: "AROUND", value: "around", line: startLine, column: startColumn };
+        }
+        if (this.matchString("inc")) {
+          return { type: "INC", value: "inc", line: startLine, column: startColumn };
+        }
+        if (this.matchString("dec") || this.matchString("sc2tog") || this.matchString("dc2tog")) {
+          return { type: "DEC", value: "dec", line: startLine, column: startColumn };
+        }
+        for (const [pattern, stitch] of Object.entries(STITCH_PATTERNS).sort((a, b) => b[0].length - a[0].length)) {
+          if (this.matchString(pattern)) {
+            return { type: "STITCH", value: stitch, line: startLine, column: startColumn };
+          }
+        }
+        if (this.matchString("ch")) {
+          return { type: "CHAIN", value: "ch", line: startLine, column: startColumn };
+        }
+        const num = this.matchRegex(/^\d+/);
+        if (num) {
+          return { type: "NUMBER", value: num, line: startLine, column: startColumn };
+        }
+        if (this.peek() === "(" && this.lookAhead(/^\(\d+\)\s*$/m)) {
+          this.advance();
+          const count = this.matchRegex(/^\d+/);
+          this.advance();
+          return { type: "STITCH_COUNT", value: count || "0", line: startLine, column: startColumn };
+        }
+        if (this.match("("))
+          return { type: "LPAREN", value: "(", line: startLine, column: startColumn };
+        if (this.match(")"))
+          return { type: "RPAREN", value: ")", line: startLine, column: startColumn };
+        if (this.match("*"))
+          return { type: "REPEAT_START", value: "*", line: startLine, column: startColumn };
+        if (this.match(":"))
+          return { type: "COLON", value: ":", line: startLine, column: startColumn };
+        if (this.match(","))
+          return { type: "COMMA", value: ",", line: startLine, column: startColumn };
+        if (this.match("\xD7") || this.match("x"))
+          return { type: "TIMES", value: "x", line: startLine, column: startColumn };
+        if (this.match("-"))
+          return { type: "COMMA", value: "-", line: startLine, column: startColumn };
+        this.advance();
+        return this.nextToken();
+      }
+      peek() {
+        return this.input[this.pos] || "";
+      }
+      peekDigit() {
+        return /\d/.test(this.input[this.pos] || "");
+      }
+      advance() {
+        const char = this.input[this.pos++];
+        this.column++;
+        return char ?? "";
+      }
+      match(char) {
+        if (this.input[this.pos] === char) {
+          this.advance();
+          return true;
+        }
+        return false;
+      }
+      matchString(str) {
+        if (this.input.slice(this.pos, this.pos + str.length) === str) {
+          const nextChar = this.input[this.pos + str.length];
+          if (nextChar && /[a-z]/.test(nextChar)) {
+            return false;
+          }
+          for (let i = 0; i < str.length; i++) {
+            this.advance();
+          }
+          return true;
+        }
+        return false;
+      }
+      matchRegex(regex) {
+        const match = this.input.slice(this.pos).match(regex);
+        if (match) {
+          for (let i = 0; i < match[0].length; i++) {
+            this.advance();
+          }
+          return match[0];
+        }
+        return null;
+      }
+      lookAhead(regex) {
+        return regex.test(this.input.slice(this.pos));
+      }
+    };
+    var ParseError = class extends Error {
+      constructor(message, line, column) {
+        super(`Line ${line}, Column ${column}: ${message}`);
+        this.line = line;
+        this.column = column;
+        this.name = "ParseError";
+      }
+    };
+    var Parser = class {
+      constructor() {
+        this.tokens = [];
+        this.pos = 0;
+        this.detectedWorkStyle = "continuous_rounds";
+        this.detectedStartMethod = "magic_ring";
+      }
+      parse(input) {
+        const lexer = new Lexer(input);
+        this.tokens = lexer.tokenize();
+        this.pos = 0;
+        const rows = [];
+        while (!this.isAtEnd()) {
+          while (this.check("NEWLINE"))
+            this.advance();
+          if (this.isAtEnd())
+            break;
+          const parsedRows = this.parseRow();
+          rows.push(...parsedRows);
+        }
+        return {
+          metadata: {
+            workStyle: this.detectedWorkStyle,
+            startMethod: this.detectedStartMethod
+          },
+          rows
+        };
+      }
+      parseRow() {
+        let rowNumber;
+        let isRound = true;
+        if (this.check("ROUND_MARKER")) {
+          this.advance();
+          isRound = true;
+        } else if (this.check("ROW_MARKER")) {
+          this.advance();
+          isRound = false;
+          this.detectedWorkStyle = "flat_rows";
+        }
+        if (this.check("NUMBER")) {
+          rowNumber = parseInt(this.advance().value, 10);
+        } else {
+          const standalone = this.parseStandaloneInstructions();
+          return standalone ? [standalone] : [];
+        }
+        let endRowNumber = rowNumber;
+        if (this.check("COMMA")) {
+          const nextToken = this.tokens[this.pos + 1];
+          if (nextToken?.type === "NUMBER") {
+            this.advance();
+            endRowNumber = parseInt(this.advance().value, 10);
+          }
+        }
+        if (this.check("COLON"))
+          this.advance();
+        const instructions = this.parseInstructions();
+        let expectedStitchCount;
+        if (this.check("STITCH_COUNT")) {
+          expectedStitchCount = parseInt(this.advance().value, 10);
+        } else {
+          const calculated = calculateStitchCount(instructions);
+          if (calculated !== null) {
+            expectedStitchCount = calculated;
+          }
+        }
+        const rows = [];
+        for (let num = rowNumber; num <= endRowNumber; num++) {
+          rows.push({
+            number: num,
+            instructions,
+            expectedStitchCount
+          });
+        }
+        return rows;
+      }
+      parseStandaloneInstructions() {
+        if (this.check("CHAIN")) {
+          this.advance();
+          const count = this.check("NUMBER") ? parseInt(this.advance().value, 10) : 1;
+          this.detectedStartMethod = "chain";
+          return {
+            number: 0,
+            instructions: [{ type: "chain", count }]
+          };
+        }
+        if (this.check("FASTEN_OFF")) {
+          this.advance();
+          return null;
+        }
+        while (!this.check("NEWLINE") && !this.isAtEnd()) {
+          this.advance();
+        }
+        return null;
+      }
+      parseInstructions() {
+        const instructions = [];
+        while (!this.check("NEWLINE") && !this.check("STITCH_COUNT") && !this.isAtEnd()) {
+          const instruction = this.parseInstruction();
+          if (instruction) {
+            instructions.push(instruction);
+          }
+          if (this.check("COMMA"))
+            this.advance();
+        }
+        return instructions;
+      }
+      parseInstruction() {
+        if (this.check("MAGIC_RING")) {
+          this.advance();
+          this.detectedStartMethod = "magic_ring";
+          return { type: "magic_ring" };
+        }
+        if (this.check("LPAREN")) {
+          return this.parseParenRepeat();
+        }
+        if (this.check("REPEAT_START")) {
+          return this.parseAsteriskRepeat();
+        }
+        if (this.check("INC")) {
+          this.advance();
+          const count = this.check("NUMBER") ? parseInt(this.advance().value, 10) : 1;
+          return { type: "increase", stitch: "sc", count };
+        }
+        if (this.check("DEC")) {
+          this.advance();
+          const count = this.check("NUMBER") ? parseInt(this.advance().value, 10) : 1;
+          return { type: "decrease", stitch: "sc", count };
+        }
+        if (this.check("TURN")) {
+          this.advance();
+          return { type: "turn" };
+        }
+        if (this.check("JOIN")) {
+          this.advance();
+          this.detectedWorkStyle = "joined_rounds";
+          return { type: "join" };
+        }
+        if (this.check("SKIP")) {
+          this.advance();
+          const count = this.check("NUMBER") ? parseInt(this.advance().value, 10) : 1;
+          return { type: "skip", count };
+        }
+        if (this.check("CHAIN")) {
+          this.advance();
+          const count = this.check("NUMBER") ? parseInt(this.advance().value, 10) : 1;
+          return { type: "chain", count };
+        }
+        if (this.check("STITCH")) {
+          const stitchToken = this.advance();
+          const stitch = stitchToken.value;
+          if (this.check("INTO_RING")) {
+            this.advance();
+            return { type: "into_ring", stitch, count: 1 };
+          }
+          let count = 1;
+          if (this.check("NUMBER")) {
+            count = parseInt(this.advance().value, 10);
+          }
+          if (this.check("INTO_RING")) {
+            this.advance();
+            return { type: "into_ring", stitch, count };
+          }
+          return { type: "stitch", stitch, count };
+        }
+        if (this.check("NUMBER")) {
+          const count = parseInt(this.advance().value, 10);
+          if (this.check("STITCH")) {
+            const stitch = this.advance().value;
+            return { type: "stitch", stitch, count };
+          }
+          if (this.check("INC")) {
+            this.advance();
+            return { type: "increase", stitch: "sc", count };
+          }
+          if (this.check("DEC")) {
+            this.advance();
+            return { type: "decrease", stitch: "sc", count };
+          }
+        }
+        if (!this.isAtEnd() && !this.check("NEWLINE") && !this.check("STITCH_COUNT")) {
+          this.advance();
+        }
+        return null;
+      }
+      parseParenRepeat() {
+        this.advance();
+        const sequence = [];
+        while (!this.check("RPAREN") && !this.isAtEnd()) {
+          const instr = this.parseInstruction();
+          if (instr)
+            sequence.push(instr);
+          if (this.check("COMMA"))
+            this.advance();
+        }
+        if (this.check("RPAREN"))
+          this.advance();
+        let times = 1;
+        if (this.check("TIMES")) {
+          this.advance();
+          if (this.check("NUMBER")) {
+            times = parseInt(this.advance().value, 10);
+          }
+        } else if (this.check("NUMBER")) {
+          times = parseInt(this.advance().value, 10);
+        } else if (this.check("AROUND")) {
+          this.advance();
+          times = -1;
+        }
+        return { type: "repeat", times, sequence };
+      }
+      parseAsteriskRepeat() {
+        this.advance();
+        const sequence = [];
+        while (!this.check("REPEAT_START") && !this.check("AROUND") && !this.isAtEnd() && !this.check("NEWLINE")) {
+          const instr = this.parseInstruction();
+          if (instr)
+            sequence.push(instr);
+          if (this.check("COMMA"))
+            this.advance();
+        }
+        if (this.check("REPEAT_START"))
+          this.advance();
+        let times = -1;
+        if (this.check("AROUND")) {
+          this.advance();
+        } else if (this.check("TIMES")) {
+          this.advance();
+          if (this.check("NUMBER")) {
+            times = parseInt(this.advance().value, 10);
+          }
+        }
+        return { type: "repeat", times, sequence };
+      }
+      check(type) {
+        return this.peek()?.type === type;
+      }
+      peek() {
+        return this.tokens[this.pos] || null;
+      }
+      advance() {
+        return this.tokens[this.pos++];
+      }
+      isAtEnd() {
+        return this.pos >= this.tokens.length || this.tokens[this.pos]?.type === "EOF";
+      }
+    };
+    function calculateStitchCount(instructions) {
+      let count = 0;
+      for (const instr of instructions) {
+        switch (instr.type) {
+          case "stitch":
+            count += instr.count;
+            break;
+          case "increase":
+            count += instr.count * 2;
+            break;
+          case "decrease":
+            count += instr.count;
+            break;
+          case "repeat":
+            if (instr.times === -1) {
+              return null;
+            }
+            const seqCount = calculateStitchCount(instr.sequence);
+            if (seqCount === null)
+              return null;
+            count += seqCount * instr.times;
+            break;
+          case "into_ring":
+            count += instr.count;
+            break;
+          case "chain":
+            count += instr.count;
+            break;
+          case "magic_ring":
+          case "turn":
+          case "join":
+          case "skip":
+            break;
+        }
+      }
+      return count;
+    }
+    function parseJsonInput(json) {
+      const rows = [];
+      const compactParser = new Parser();
+      const rounds = json.rounds || json.rows || [];
+      rounds.forEach((round) => {
+        const tempInput = `R${round.number}: ${round.instructions}`;
+        const tempAst = compactParser.parse(tempInput);
+        const row = tempAst.rows[0];
+        if (typeof row !== "undefined") {
+          row.expectedStitchCount = round.stitches;
+          rows.push(row);
+        }
+      });
+      return {
+        metadata: {
+          name: json.name,
+          workStyle: json.type === "flat" ? "flat_rows" : "continuous_rounds",
+          startMethod: json.start === "chain" ? "chain" : "magic_ring"
+        },
+        rows
+      };
+    }
+    function parsePattern(input, format = "us") {
+      if (format === "json") {
+        try {
+          const json = JSON.parse(input);
+          return parseJsonInput(json);
+        } catch (e) {
+          throw new ParseError("Invalid JSON input", 1, 1);
+        }
+      }
+      const parser = new Parser();
+      return parser.parse(input);
+    }
+    function detectFormat(input) {
+      const trimmed = input.trim();
+      if (trimmed.startsWith("{")) {
+        return "json";
+      }
+      if (/R\d+:.*×|R\d+:.*x\d|\)\s*x\s*\d/.test(trimmed)) {
+        return "compact";
+      }
+      return "us";
+    }
+    function validatePattern(input, format) {
+      const errors = [];
+      const detectedFormat = format || detectFormat(input);
+      try {
+        const ast = parsePattern(input, detectedFormat);
+      } catch (e) {
+        if (e instanceof ParseError) {
+          errors.push(e);
+        } else {
+          errors.push(new ParseError(String(e), 1, 1));
+        }
+      }
+      return errors;
+    }
+    
+    // app/javascript/engine/simulator.ts
+    function expandInstructions(instructions, previousRowCount) {
+      const stitches = [];
+      instructions.forEach((instr) => {
+        switch (instr.type) {
+          case "stitch":
+            for (let i = 0; i < instr.count; i++) {
+              stitches.push({ type: instr.stitch, action: "normal" });
+            }
+            break;
+          case "increase":
+            for (let i = 0; i < instr.count; i++) {
+              stitches.push({ type: instr.stitch, action: "increase" });
+              stitches.push({ type: instr.stitch, action: "normal" });
+            }
+            break;
+          case "decrease":
+            for (let i = 0; i < instr.count; i++) {
+              stitches.push({ type: instr.stitch, action: "decrease" });
+            }
+            break;
+          case "repeat": {
+            const repeatTimes = instr.times === -1 ? calculateRepeatTimes(instr.sequence, previousRowCount) : instr.times;
+            for (let i = 0; i < repeatTimes; i++) {
+              const expanded = expandInstructions(instr.sequence, previousRowCount);
+              stitches.push(...expanded);
+            }
+            break;
+          }
+          case "into_ring":
+            for (let i = 0; i < instr.count; i++) {
+              stitches.push({ type: instr.stitch, action: "normal" });
+            }
+            break;
+          case "chain":
+            for (let i = 0; i < instr.count; i++) {
+              stitches.push({ type: "ch", action: "normal" });
+            }
+            break;
+          case "magic_ring":
+          case "turn":
+          case "join":
+          case "skip":
+            break;
+        }
+      });
+      return stitches;
+    }
+    function calculateRepeatTimes(sequence, previousRowCount) {
+      if (previousRowCount === 0)
+        return 6;
+      let consumed = 0;
+      sequence.forEach((instr) => {
+        switch (instr.type) {
+          case "stitch":
+            consumed += instr.count;
+            break;
+          case "increase":
+            consumed += instr.count;
+            break;
+          case "decrease":
+            consumed += instr.count * 2;
+            break;
+        }
+      });
+      return consumed > 0 ? Math.floor(previousRowCount / consumed) : 1;
+    }
+    function countProducedStitches(stitches) {
+      return stitches.length;
+    }
+    function simulateRounds(ast, params) {
+      const nodes = [];
+      const edges = [];
+      const rowStitchCounts = [];
+      let currentHeight = 0;
+      let previousRowNodes = [];
+      const stitchDims = params.stitchDimensions;
+      const tension = params.tension;
+      ast.rows.forEach((row) => {
+        if (row.number === 0)
+          return;
+        const previousRowCount = previousRowNodes.length;
+        const expandedStitches = expandInstructions(row.instructions, previousRowCount);
+        const stitchCount = countProducedStitches(expandedStitches);
+        rowStitchCounts.push(stitchCount);
+        const avgStitchWidth = stitchDims.sc.width * tension;
+        const circumference = stitchCount * avgStitchWidth;
+        const radius = circumference / (2 * Math.PI);
+        const rowNodes = [];
+        for (let i = 0; i < stitchCount; i++) {
+          const stitch = expandedStitches[i];
+          if (typeof stitch === "undefined") {
+            continue;
+          }
+          const angle = 2 * Math.PI * i / stitchCount;
+          const node = {
+            id: `r${row.number}_s${i}`,
+            position: {
+              x: radius * Math.cos(angle),
+              y: currentHeight,
+              z: radius * Math.sin(angle)
+            },
+            type: stitch.type,
+            rowIndex: row.number,
+            indexInRow: i,
+            attachedTo: findAttachmentPoint(
+              previousRowNodes,
+              i,
+              stitchCount,
+              expandedStitches,
+              stitch.action
+            ),
+            nextInRow: i < stitchCount - 1 ? `r${row.number}_s${i + 1}` : `r${row.number}_s0`,
+            prevInRow: i > 0 ? `r${row.number}_s${i - 1}` : `r${row.number}_s${stitchCount - 1}`
+          };
+          nodes.push(node);
+          rowNodes.push(node);
+        }
+        rowNodes.forEach((node) => {
+          if (node.nextInRow) {
+            edges.push({
+              from: node.id,
+              to: node.nextInRow,
+              type: "row_connection"
+            });
+          }
+          if (node.attachedTo) {
+            edges.push({
+              from: node.id,
+              to: node.attachedTo,
+              type: "vertical_connection"
+            });
+          }
+        });
+        const rowHeight = stitchDims[expandedStitches[0]?.type || "sc"].height * tension;
+        currentHeight += rowHeight;
+        previousRowNodes = rowNodes;
+      });
+      return {
+        nodes,
+        edges,
+        bounds: calculateBounds(nodes),
+        rowStitchCounts
+      };
+    }
+    function findAttachmentPoint(previousRow, currentIndex, currentRowCount, expandedStitches, action) {
+      if (previousRow.length === 0)
+        return null;
+      const prevCount = previousRow.length;
+      let prevIndex;
+      if (action === "increase") {
+        let incCount = 0;
+        for (let i = 0; i < currentIndex; i++) {
+          if (expandedStitches[i]?.action === "increase") {
+            incCount++;
+          }
+        }
+        prevIndex = Math.floor((currentIndex - Math.floor(incCount / 2)) * prevCount / (currentRowCount - Math.floor(incCount / 2)));
+      } else if (action === "decrease") {
+        prevIndex = Math.floor(currentIndex * prevCount / currentRowCount);
+      } else {
+        prevIndex = Math.floor(currentIndex * prevCount / currentRowCount);
+      }
+      prevIndex = Math.max(0, Math.min(prevIndex, prevCount - 1));
+      return previousRow[prevIndex]?.id ?? null;
+    }
+    function simulateFlat(ast, params) {
+      const nodes = [];
+      const edges = [];
+      const rowStitchCounts = [];
+      let currentY = 0;
+      let direction = 1;
+      let previousRowNodes = [];
+      const stitchDims = params.stitchDimensions;
+      const tension = params.tension;
+      const chainRow = ast.rows.find((r) => r.number === 0);
+      if (chainRow) {
+        const chainInstr = chainRow.instructions.find((i) => i.type === "chain");
+        if (chainInstr && chainInstr.type === "chain") {
+          const chainCount = chainInstr.count;
+          for (let i = 0; i < chainCount; i++) {
+            const node = {
+              id: `r0_s${i}`,
+              position: {
+                x: i * stitchDims.ch.width * tension,
+                y: 0,
+                z: 0
+              },
+              type: "ch",
+              rowIndex: 0,
+              indexInRow: i,
+              attachedTo: i > 0 ? `r0_s${i - 1}` : null,
+              nextInRow: i < chainCount - 1 ? `r0_s${i + 1}` : null,
+              prevInRow: i > 0 ? `r0_s${i - 1}` : null
+            };
+            nodes.push(node);
+            previousRowNodes.push(node);
+          }
+          for (let i = 0; i < chainCount - 1; i++) {
+            edges.push({
+              from: `r0_s${i}`,
+              to: `r0_s${i + 1}`,
+              type: "chain_connection"
+            });
+          }
+          rowStitchCounts.push(chainCount);
+          currentY += stitchDims.ch.height * tension;
+        }
+      }
+      ast.rows.forEach((row) => {
+        if (row.number === 0)
+          return;
+        const hasTurn = row.instructions.some((i) => i.type === "turn");
+        if (hasTurn) {
+          direction *= -1;
+        }
+        const previousRowCount = previousRowNodes.length;
+        const expandedStitches = expandInstructions(row.instructions, previousRowCount);
+        const stitchCount = countProducedStitches(expandedStitches);
+        rowStitchCounts.push(stitchCount);
+        const avgStitchWidth = stitchDims.sc.width * tension;
+        const rowWidth = stitchCount * avgStitchWidth;
+        const startX = direction === 1 ? 0 : rowWidth - avgStitchWidth;
+        const rowNodes = [];
+        for (let i = 0; i < stitchCount; i++) {
+          const stitch = expandedStitches[i];
+          if (typeof stitch === "undefined") {
+            continue;
+          }
+          const x = startX + direction * i * avgStitchWidth;
+          const node = {
+            id: `r${row.number}_s${i}`,
+            position: { x, y: currentY, z: 0 },
+            type: stitch.type,
+            rowIndex: row.number,
+            indexInRow: i,
+            attachedTo: findFlatAttachmentPoint(previousRowNodes, i, stitchCount, direction),
+            nextInRow: i < stitchCount - 1 ? `r${row.number}_s${i + 1}` : null,
+            prevInRow: i > 0 ? `r${row.number}_s${i - 1}` : null
+          };
+          nodes.push(node);
+          rowNodes.push(node);
+        }
+        rowNodes.forEach((node) => {
+          if (node.nextInRow) {
+            edges.push({
+              from: node.id,
+              to: node.nextInRow,
+              type: "row_connection"
+            });
+          }
+          if (node.attachedTo) {
+            edges.push({
+              from: node.id,
+              to: node.attachedTo,
+              type: "vertical_connection"
+            });
+          }
+        });
+        const rowHeight = stitchDims[expandedStitches[0]?.type || "sc"].height * tension;
+        currentY += rowHeight;
+        previousRowNodes = rowNodes;
+      });
+      return {
+        nodes,
+        edges,
+        bounds: calculateBounds(nodes),
+        rowStitchCounts
+      };
+    }
+    function findFlatAttachmentPoint(previousRow, currentIndex, currentRowCount, direction) {
+      if (previousRow.length === 0)
+        return null;
+      const prevCount = previousRow.length;
+      let prevIndex = Math.floor(currentIndex * prevCount / currentRowCount);
+      if (direction === -1) {
+        prevIndex = prevCount - 1 - prevIndex;
+      }
+      prevIndex = Math.max(0, Math.min(prevIndex, prevCount - 1));
+      return previousRow[prevIndex]?.id ?? null;
+    }
+    function calculateBounds(nodes) {
+      if (nodes.length === 0) {
+        return {
+          min: { x: 0, y: 0, z: 0 },
+          max: { x: 0, y: 0, z: 0 }
+        };
+      }
+      const min = { x: Infinity, y: Infinity, z: Infinity };
+      const max = { x: -Infinity, y: -Infinity, z: -Infinity };
+      nodes.forEach((node) => {
+        min.x = Math.min(min.x, node.position.x);
+        min.y = Math.min(min.y, node.position.y);
+        min.z = Math.min(min.z, node.position.z);
+        max.x = Math.max(max.x, node.position.x);
+        max.y = Math.max(max.y, node.position.y);
+        max.z = Math.max(max.z, node.position.z);
+      });
+      return { min, max };
+    }
+    function simulate(ast, params = DEFAULT_SIMULATION_PARAMS) {
+      if (ast.metadata.workStyle === "flat_rows") {
+        return simulateFlat(ast, params);
+      } else {
+        return simulateRounds(ast, params);
+      }
+    }
+    function getSimulationParams(overrides = {}) {
+      return {
+        ...DEFAULT_SIMULATION_PARAMS,
+        ...overrides,
+        stitchDimensions: {
+          ...DEFAULT_SIMULATION_PARAMS.stitchDimensions,
+          ...overrides.stitchDimensions || {}
+        }
+      };
+    }
+    
+    // app/javascript/engine/renderer.ts
+    import * as THREE from "three";
+    import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+    var COLORS = {
+      stitches: {
+        ch: 8947848,
+        sl_st: 6710886,
+        sc: 16739179,
+        hdc: 5164484,
+        dc: 4569041,
+        tr: 9883316,
+        dtr: 16771751
+      },
+      edges: {
+        row_connection: 13421772,
+        vertical_connection: 10066329,
+        chain_connection: 11184810
+      },
+      background: 1710638,
+      grid: 3355477
+    };
+    var DEFAULT_OPTIONS = {
+      showNodes: true,
+      showEdges: true,
+      showGrid: true,
+      renderMode: "wireframe",
+      yarnColor: 16739179,
+      yarnThickness: 0.15,
+      nodeSize: 0.12
+    };
+    var CrochetRenderer = class {
+      constructor(container, options = {}) {
+        this.gridHelper = null;
+        this.animationId = null;
+        this.currentResult = null;
+        this.container = container;
+        this.options = { ...DEFAULT_OPTIONS, ...options };
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(COLORS.background);
+        const aspect = container.clientWidth / container.clientHeight;
+        this.camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 1e3);
+        this.camera.position.set(5, 5, 5);
+        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        this.renderer.setSize(container.clientWidth, container.clientHeight);
+        this.renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(this.renderer.domElement);
+        this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.05;
+        this.setupLighting();
+        this.nodeGroup = new THREE.Group();
+        this.edgeGroup = new THREE.Group();
+        this.scene.add(this.nodeGroup);
+        this.scene.add(this.edgeGroup);
+        if (this.options.showGrid) {
+          this.addGrid();
+        }
+        window.addEventListener("resize", this.handleResize.bind(this));
+        this.animate();
+      }
+      setupLighting() {
+        const ambient = new THREE.AmbientLight(16777215, 0.4);
+        this.scene.add(ambient);
+        const directional = new THREE.DirectionalLight(16777215, 0.8);
+        directional.position.set(10, 10, 10);
+        this.scene.add(directional);
+        const fill = new THREE.DirectionalLight(16777215, 0.3);
+        fill.position.set(-10, 5, -10);
+        this.scene.add(fill);
+      }
+      addGrid() {
+        this.gridHelper = new THREE.GridHelper(20, 20, COLORS.grid, COLORS.grid);
+        this.gridHelper.material.opacity = 0.3;
+        this.gridHelper.material.transparent = true;
+        this.scene.add(this.gridHelper);
+      }
+      handleResize() {
+        const width = this.container.clientWidth;
+        const height = this.container.clientHeight;
+        this.camera.aspect = width / height;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(width, height);
+      }
+      animate() {
+        this.animationId = requestAnimationFrame(this.animate.bind(this));
+        this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+      }
+      render(result) {
+        this.currentResult = result;
+        this.clear();
+        switch (this.options.renderMode) {
+          case "wireframe":
+            this.renderWireframe(result);
+            break;
+          case "tubes":
+            this.renderTubes(result);
+            break;
+          case "realistic":
+            this.renderRealistic(result);
+            break;
+        }
+        this.centerCamera(result);
+      }
+      clear() {
+        while (this.nodeGroup.children.length > 0) {
+          const child = this.nodeGroup.children[0];
+          if (typeof child === "undefined") {
+            continue;
+          }
+          this.nodeGroup.remove(child);
+          if (child instanceof THREE.Mesh) {
+            child.geometry.dispose();
+            if (Array.isArray(child.material)) {
+              child.material.forEach((m) => m.dispose());
+            } else {
+              child.material.dispose();
+            }
+          }
+        }
+        while (this.edgeGroup.children.length > 0) {
+          const child = this.edgeGroup.children[0];
+          if (typeof child === "undefined") {
+            continue;
+          }
+          this.edgeGroup.remove(child);
+          if (child instanceof THREE.Line || child instanceof THREE.Mesh) {
+            child.geometry.dispose();
+            if (Array.isArray(child.material)) {
+              child.material.forEach((m) => m.dispose());
+            } else {
+              child.material.dispose();
+            }
+          }
+        }
+      }
+      renderWireframe(result) {
+        const nodeMap = /* @__PURE__ */ new Map();
+        result.nodes.forEach((node) => {
+          nodeMap.set(node.id, node);
+        });
+        if (this.options.showNodes) {
+          const nodeGeometry = new THREE.SphereGeometry(this.options.nodeSize, 8, 8);
+          result.nodes.forEach((node) => {
+            const color = COLORS.stitches[node.type] || this.options.yarnColor;
+            const material = new THREE.MeshStandardMaterial({ color });
+            const mesh = new THREE.Mesh(nodeGeometry, material);
+            mesh.position.set(node.position.x, node.position.y, node.position.z);
+            mesh.userData = { nodeId: node.id, node };
+            this.nodeGroup.add(mesh);
+          });
+        }
+        if (this.options.showEdges) {
+          result.edges.forEach((edge) => {
+            const fromNode = nodeMap.get(edge.from);
+            const toNode = nodeMap.get(edge.to);
+            if (!fromNode || !toNode)
+              return;
+            const points = [
+              new THREE.Vector3(fromNode.position.x, fromNode.position.y, fromNode.position.z),
+              new THREE.Vector3(toNode.position.x, toNode.position.y, toNode.position.z)
+            ];
+            const geometry = new THREE.BufferGeometry().setFromPoints(points);
+            const color = COLORS.edges[edge.type] || 8947848;
+            const material = new THREE.LineBasicMaterial({ color, opacity: 0.7, transparent: true });
+            const line = new THREE.Line(geometry, material);
+            this.edgeGroup.add(line);
+          });
+        }
+      }
+      renderTubes(result) {
+        const nodeMap = /* @__PURE__ */ new Map();
+        result.nodes.forEach((node) => {
+          nodeMap.set(node.id, node);
+        });
+        if (this.options.showNodes) {
+          const nodeGeometry = new THREE.SphereGeometry(this.options.yarnThickness * 1.2, 12, 12);
+          const material = new THREE.MeshStandardMaterial({
+            color: this.options.yarnColor,
+            roughness: 0.8,
+            metalness: 0.1
+          });
+          result.nodes.forEach((node) => {
+            const mesh = new THREE.Mesh(nodeGeometry, material);
+            mesh.position.set(node.position.x, node.position.y, node.position.z);
+            this.nodeGroup.add(mesh);
+          });
+        }
+        if (this.options.showEdges) {
+          const tubeMaterial = new THREE.MeshStandardMaterial({
+            color: this.options.yarnColor,
+            roughness: 0.8,
+            metalness: 0.1
+          });
+          result.edges.forEach((edge) => {
+            const fromNode = nodeMap.get(edge.from);
+            const toNode = nodeMap.get(edge.to);
+            if (!fromNode || !toNode)
+              return;
+            const start = new THREE.Vector3(fromNode.position.x, fromNode.position.y, fromNode.position.z);
+            const end = new THREE.Vector3(toNode.position.x, toNode.position.y, toNode.position.z);
+            const path = new THREE.LineCurve3(start, end);
+            const geometry = new THREE.TubeGeometry(path, 4, this.options.yarnThickness, 8, false);
+            const mesh = new THREE.Mesh(geometry, tubeMaterial);
+            this.edgeGroup.add(mesh);
+          });
+        }
+      }
+      renderRealistic(result) {
+        const nodeMap = /* @__PURE__ */ new Map();
+        result.nodes.forEach((node) => {
+          nodeMap.set(node.id, node);
+        });
+        const yarnMaterial = new THREE.MeshStandardMaterial({
+          color: this.options.yarnColor,
+          roughness: 0.9,
+          metalness: 0
+        });
+        result.edges.forEach((edge) => {
+          const fromNode = nodeMap.get(edge.from);
+          const toNode = nodeMap.get(edge.to);
+          if (!fromNode || !toNode)
+            return;
+          const start = new THREE.Vector3(fromNode.position.x, fromNode.position.y, fromNode.position.z);
+          const end = new THREE.Vector3(toNode.position.x, toNode.position.y, toNode.position.z);
+          const mid = new THREE.Vector3().lerpVectors(start, end, 0.5);
+          const direction = new THREE.Vector3().subVectors(end, start).normalize();
+          const perpendicular = new THREE.Vector3(-direction.z, 0, direction.x);
+          mid.add(perpendicular.multiplyScalar(0.05));
+          const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+          const geometry = new THREE.TubeGeometry(curve, 8, this.options.yarnThickness, 12, false);
+          const mesh = new THREE.Mesh(geometry, yarnMaterial);
+          this.edgeGroup.add(mesh);
+        });
+      }
+      centerCamera(result) {
+        const bounds = result.bounds;
+        const center = new THREE.Vector3(
+          (bounds.min.x + bounds.max.x) / 2,
+          (bounds.min.y + bounds.max.y) / 2,
+          (bounds.min.z + bounds.max.z) / 2
+        );
+        const size = Math.max(
+          bounds.max.x - bounds.min.x,
+          bounds.max.y - bounds.min.y,
+          bounds.max.z - bounds.min.z
+        );
+        const distance = size * 2;
+        this.camera.position.set(
+          center.x + distance,
+          center.y + distance * 0.7,
+          center.z + distance
+        );
+        this.controls.target.copy(center);
+        this.controls.update();
+      }
+      resetCamera() {
+        if (this.currentResult) {
+          this.centerCamera(this.currentResult);
+        }
+      }
+      updateOptions(newOptions) {
+        this.options = { ...this.options, ...newOptions };
+        if (this.gridHelper) {
+          this.gridHelper.visible = this.options.showGrid;
+        }
+        if (this.currentResult) {
+          this.render(this.currentResult);
+        }
+      }
+      getOptions() {
+        return { ...this.options };
+      }
+      dispose() {
+        if (this.animationId) {
+          cancelAnimationFrame(this.animationId);
+        }
+        this.clear();
+        if (this.gridHelper) {
+          this.scene.remove(this.gridHelper);
+          this.gridHelper.geometry.dispose();
+          this.gridHelper.material.dispose();
+        }
+        this.controls.dispose();
+        this.renderer.dispose();
+        if (this.renderer.domElement.parentElement) {
+          this.renderer.domElement.parentElement.removeChild(this.renderer.domElement);
+        }
+        window.removeEventListener("resize", this.handleResize.bind(this));
+      }
+    };
+    export {
+      CrochetRenderer,
+      DEFAULT_SIMULATION_PARAMS,
+      DEFAULT_STITCH_DIMENSIONS,
+      ParseError,
+      detectFormat,
+      getSimulationParams,
+      parsePattern,
+      simulate,
+      validatePattern
+    };
+    
+
+    // ============================================================
+    // APPLICATION CODE
+    // ============================================================
+
+    const examples = {
+      "sphere": "R1: MR, 6sc (6)\nR2: 6inc (12)\nR3: (sc, inc)x6 (18)\nR4: (2sc, inc)x6 (24)\nR5: (3sc, inc)x6 (30)\nR6: (4sc, inc)x6 (36)\nR7-11: 36sc (36)\nR12: (4sc, dec)x6 (30)\nR13: (3sc, dec)x6 (24)\nR14: (2sc, dec)x6 (18)\nR15: (sc, dec)x6 (12)\nR16: 6dec (6)\nFO",
+      "cylinder": "R1: MR, 6sc (6)\nR2: 6inc (12)\nR3: (sc, inc)x6 (18)\nR4-15: 18sc (18)\nFO",
+      "flat_square": "Ch 21\nRow 1: sc in 2nd ch from hook, 19sc, turn (20)\nRow 2: ch 1, 20sc, turn (20)\nRow 3-20: ch 1, 20sc, turn (20)\nFO",
+      "flat_circle": "R1: MR, 6sc (6)\nR2: 6inc (12)\nR3: (sc, inc)x6 (18)\nR4: (2sc, inc)x6 (24)\nR5: (3sc, inc)x6 (30)\nR6: (4sc, inc)x6 (36)\nFO",
+      "cone": "R1: MR, 4sc (4)\nR2: (sc, inc)x2 (6)\nR3: 6sc (6)\nR4: (2sc, inc)x2 (8)\nR5: 8sc (8)\nR6: (3sc, inc)x2 (10)\nR7: 10sc (10)\nR8: (4sc, inc)x2 (12)\nR9-10: 12sc (12)\nFO"
+    };
+
+    let renderer = null;
+    let currentAST = null;
+    let debounceTimer = null;
+
+    function init() {
+      const canvasContainer = document.getElementById('canvas');
+      renderer = new CrochetRenderer(canvasContainer);
+
+      // Set up event listeners
+      document.getElementById('patternInput').addEventListener('input', handleInputChange);
+      document.getElementById('formatSelect').addEventListener('change', validate);
+
+      // Control listeners
+      ['renderMode', 'yarnThickness', 'tension', 'nodeSize', 'yarnColor', 'showNodes', 'showEdges', 'showGrid'].forEach(id => {
+        document.getElementById(id).addEventListener('input', handleControlChange);
+        document.getElementById(id).addEventListener('change', handleControlChange);
+      });
+
+      // Load sphere example by default
+      loadExample('sphere');
+    }
+
+    function handleInputChange() {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(validate, 300);
+    }
+
+    function validate() {
+      const input = document.getElementById('patternInput').value.trim();
+      const errorDisplay = document.getElementById('errorDisplay');
+      const rowCount = document.getElementById('rowCount');
+      const stitchCounts = document.getElementById('stitchCounts');
+      const patternInput = document.getElementById('patternInput');
+
+      if (!input) {
+        errorDisplay.classList.add('hidden');
+        rowCount.textContent = '0 rows';
+        stitchCounts.innerHTML = '';
+        patternInput.classList.remove('border-green-500', 'border-red-500');
+        renderer?.clear();
+        return;
+      }
+
+      const selectedFormat = document.getElementById('formatSelect').value;
+      const format = selectedFormat === 'auto' ? detectFormat(input) : selectedFormat;
+
+      try {
+        const ast = parsePattern(input, format);
+        currentAST = ast;
+
+        errorDisplay.classList.add('hidden');
+        patternInput.classList.remove('border-red-500');
+        patternInput.classList.add('border-green-500');
+
+        const rowLabel = ast.metadata.workStyle === 'flat_rows' ? 'rows' : 'rounds';
+        rowCount.textContent = `${ast.rows.length} ${rowLabel}`;
+
+        const counts = ast.rows.map((row) => {
+          const label = ast.metadata.workStyle === 'flat_rows' ? 'Row' : 'R';
+          const count = row.expectedStitchCount || '?';
+          return `<span class="text-xs text-gray-400">${label}${row.number}: ${count}</span>`;
+        });
+        stitchCounts.innerHTML = counts.join(' \u00b7 ');
+
+        runSimulation();
+      } catch (e) {
+        errorDisplay.innerHTML = `<div class="text-red-400 text-sm"><span class="font-semibold">Error:</span> ${e.message}</div>`;
+        errorDisplay.classList.remove('hidden');
+        patternInput.classList.remove('border-green-500');
+        patternInput.classList.add('border-red-500');
+        renderer?.clear();
+      }
+    }
+
+    function runSimulation() {
+      if (!currentAST || !renderer) return;
+      showLoading(true);
+      try {
+        const params = getSimulationParams();
+        const result = simulate(currentAST, params);
+        renderer.render(result);
+        updateStats(result);
+      } catch (error) {
+        console.error('Simulation error:', error);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function getSimulationParams() {
+      return {
+        stitchDimensions: DEFAULT_STITCH_DIMENSIONS,
+        yarnThickness: parseFloat(document.getElementById('yarnThickness').value),
+        tension: parseFloat(document.getElementById('tension').value),
+        showNodes: document.getElementById('showNodes').checked,
+        showEdges: document.getElementById('showEdges').checked,
+        renderMode: document.getElementById('renderMode').value,
+      };
+    }
+
+    function getRendererOptions() {
+      return {
+        renderMode: document.getElementById('renderMode').value,
+        showNodes: document.getElementById('showNodes').checked,
+        showEdges: document.getElementById('showEdges').checked,
+        showGrid: document.getElementById('showGrid').checked,
+        yarnColor: parseInt(document.getElementById('yarnColor').value.replace('#', ''), 16),
+        yarnThickness: parseFloat(document.getElementById('yarnThickness').value),
+        nodeSize: parseFloat(document.getElementById('nodeSize').value),
+      };
+    }
+
+    function handleControlChange() {
+      document.getElementById('yarnThicknessValue').textContent = parseFloat(document.getElementById('yarnThickness').value).toFixed(2);
+      document.getElementById('tensionValue').textContent = parseFloat(document.getElementById('tension').value).toFixed(2);
+      document.getElementById('nodeSizeValue').textContent = parseFloat(document.getElementById('nodeSize').value).toFixed(2);
+      renderer?.updateOptions(getRendererOptions());
+      if (currentAST) runSimulation();
+    }
+
+    function updateStats(result) {
+      const stats = document.getElementById('stats');
+      if (!result) {
+        stats.innerHTML = '<div class="text-gray-500 text-sm">No pattern loaded</div>';
+        return;
+      }
+
+      const totalStitches = result.nodes.length;
+      const rowCountVal = result.rowStitchCounts.length;
+      const bounds = result.bounds;
+      const width = (bounds.max.x - bounds.min.x).toFixed(1);
+      const height = (bounds.max.y - bounds.min.y).toFixed(1);
+      const depth = (bounds.max.z - bounds.min.z).toFixed(1);
+
+      stats.innerHTML = `
+        <div class="grid grid-cols-2 gap-2 text-sm">
+          <div class="text-gray-400">Stitches:</div>
+          <div class="text-white font-medium">${totalStitches}</div>
+          <div class="text-gray-400">Rows/Rounds:</div>
+          <div class="text-white font-medium">${rowCountVal}</div>
+          <div class="text-gray-400">Dimensions:</div>
+          <div class="text-white font-medium">${width} \u00d7 ${height} \u00d7 ${depth}</div>
+        </div>
+        <div class="mt-3 border-t border-gray-700 pt-3">
+          <div class="text-gray-400 text-xs mb-2">Stitch counts per row:</div>
+          <div class="flex flex-wrap gap-1">
+            ${result.rowStitchCounts.map((count, i) => `
+              <span class="px-2 py-0.5 bg-gray-700 rounded text-xs text-gray-300">R${i + 1}: ${count}</span>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function showLoading(show) {
+      document.getElementById('loading').classList.toggle('hidden', !show);
+    }
+
+    // Global functions for button handlers
+    window.loadExample = function(name) {
+      if (examples[name]) {
+        document.getElementById('patternInput').value = examples[name];
+        document.getElementById('formatSelect').value = 'compact';
+        validate();
+      }
+    };
+
+    window.clearPattern = function() {
+      document.getElementById('patternInput').value = '';
+      document.getElementById('errorDisplay').classList.add('hidden');
+      document.getElementById('patternInput').classList.remove('border-green-500', 'border-red-500');
+      document.getElementById('rowCount').textContent = '0 rows';
+      document.getElementById('stitchCounts').innerHTML = '';
+      currentAST = null;
+      renderer?.clear();
+      updateStats(null);
+    };
+
+    window.resetControls = function() {
+      document.getElementById('yarnThickness').value = '0.15';
+      document.getElementById('tension').value = '1.0';
+      document.getElementById('nodeSize').value = '0.12';
+      document.getElementById('renderMode').value = 'wireframe';
+      document.getElementById('showNodes').checked = true;
+      document.getElementById('showEdges').checked = true;
+      document.getElementById('showGrid').checked = true;
+      document.getElementById('yarnColor').value = '#ff6b6b';
+      handleControlChange();
+    };
+
+    window.resetCamera = function() {
+      renderer?.resetCamera();
+    };
+
+    window.exportPattern = function() {
+      if (!currentAST) {
+        alert('No pattern to export. Please enter a valid pattern first.');
+        return;
+      }
+
+      const name = document.getElementById('patternName').value || 'Untitled Pattern';
+      const exportData = {
+        name,
+        type: currentAST.metadata.workStyle === 'flat_rows' ? 'flat' : 'rounds',
+        start: currentAST.metadata.startMethod,
+        [currentAST.metadata.workStyle === 'flat_rows' ? 'rows' : 'rounds']: currentAST.rows.map(row => ({
+          number: row.number,
+          instructions: document.getElementById('patternInput').value.split('\n').find(line => {
+            const match = line.match(/^R(?:ow|nd|ound)?\s*(\d+)/i);
+            return match && parseInt(match[1]) === row.number;
+          })?.replace(/^R(?:ow|nd|ound)?\s*\d+(?:-\d+)?:\s*/i, '') || '',
+          stitches: row.expectedStitchCount,
+        })),
+      };
+
+      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${name.toLowerCase().replace(/\s+/g, '-')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    // Initialize when DOM is ready
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
